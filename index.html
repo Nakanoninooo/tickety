@@ -183,7 +183,7 @@ const L = x => ({
   venue: x.venue ?? x.place ?? '',
   date: x.date ?? x.eventDate ?? x.event_date ?? '',
   price: Number(x.price ?? 0),
-  sold: x.status === 'sold' || x.sold === true || x.isSold === true,
+  sold: /^sold$/i.test(x.status || '') || x.sold === true || x.isSold === true,
   sellerId: x.sellerId ?? x.seller_id ?? x.userId ?? x.user_id ?? x.seller?.id,
   sellerName: x.sellerName ?? x.seller?.name ?? '',
   buyerId: x.buyerId ?? x.buyer_id,
@@ -315,6 +315,7 @@ async function mock(method, path, body) {
     need(); const l = find();
     if (l.sellerId === user.id) fail('Нельзя купить свой билет');
     if (l.status === 'sold') fail('Билет уже продан');
+    if (!l.hasFile) fail('Продавец ещё не загрузил файл билета, купить его пока нельзя');
     l.status = 'sold'; l.buyerId = user.id;
     const o = {id: ++db.seq, listingId: l.id, listing: l, createdAt: new Date().toISOString()};
     db.orders.push({...o, buyerId: user.id}); save(); return o;
@@ -434,6 +435,7 @@ async function pageListing(id) {
     ${l.hasFile ? '<button class="btn-ghost" id="dl">Скачать файл билета</button><div id="prev"></div>' : ''}`;
   else if (bought) actions = `<span class="tag ok">Вы купили этот билет</span><button class="btn-red" id="dl">Скачать билет</button><div id="prev"></div>`;
   else if (l.sold) actions = `<span class="tag">Билет уже продан</span>`;
+  else if (!l.hasFile) actions = `<span class="tag">Скоро в продаже</span><p class="note">Продавец ещё не загрузил файл билета. Купить его можно будет сразу после загрузки.</p>`;
   else actions = `<button class="btn-red" id="buy" style="min-height:52px;font-size:18px">Купить билет</button>
     <p class="note">${u ? 'После покупки файл билета появится в разделе «Мои заказы».' : 'Чтобы купить, нужно войти в аккаунт.'}</p>`;
   $('#d').outerHTML = `<div class="detail">

@@ -212,8 +212,10 @@ async function handle(req, res) {
   if ((m = p.match(/^\/api\/listings\/([^/]+)\/buy$/)) && M === 'POST') {
     const { user } = await auth(req); const l = await getListing(m[1]);
     if (l.seller_id === user.id) err(400, 'Нельзя купить свой билет');
+    if (l.status === 'sold') err(409, 'Билет уже продан');
+    if (!l.file_type) err(409, 'Продавец ещё не загрузил файл билета, купить его пока нельзя');
     // атомарно: билет купит только один человек, даже если нажали одновременно
-    const won = await one(`UPDATE listings SET status = 'sold', buyer_id = $2 WHERE id = $1 AND status = 'active' RETURNING id`, [l.id, user.id]);
+    const won = await one(`UPDATE listings SET status = 'sold', buyer_id = $2 WHERE id = $1 AND status = 'active' AND file_type IS NOT NULL RETURNING id`, [l.id, user.id]);
     if (!won) err(409, 'Билет уже продан');
     const order = await one(`INSERT INTO orders (listing_id, buyer_id, price) VALUES ($1, $2, $3) RETURNING *`, [l.id, user.id, l.price]);
     return send(res, 201, { id: order.id, listingId: l.id, buyerId: user.id, price: order.price,
