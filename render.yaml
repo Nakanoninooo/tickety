@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: tickety
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false

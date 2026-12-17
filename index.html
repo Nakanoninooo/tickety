@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tickety — перепродажа билетов</title>
+<meta name="claude:search" content="Сайт перепродажи билетов tickety: каталог с поиском и фильтрами, страница билета с покупкой, форма продажи с загрузкой файла, личный кабинет с объявлениями и заказами. Яркий красно-чёрный стиль, карточки в виде билетов с перфорацией. Похож на маркетплейс билетов вроде Viagogo или StubHub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root,:root[data-theme]{color-scheme:light;--bg:#fff;--ink:#141214;--mut:#6c676b;--line:#e6e1dc;--card:#f6f2ed;--red:#ff4b2b;--red-ink:#fff;--yel:#ffd23f;--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-family:Unbounded,Manrope,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,.btn{font:600 16px Manrope,sans-serif;min-height:44px;padding:0 20px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn-red{background:var(--red);border-color:var(--red);color:var(--red-ink)}
+.btn-ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{font:16px Manrope,sans-serif;width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.muted{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ink)}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:68px;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:800;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-block;width:28px;height:20px;background:var(--red);border-radius:4px;-webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+nav a{text-decoration:none;font-weight:600;padding:10px 12px;border-radius:10px}
+nav a.on{background:var(--card)}
+.demo{background:var(--yel);color:#141214;font-size:13px;text-align:center;padding:6px 12px}
+</style>
+<div class="demo" id="demoBar" hidden>Демо-режим: данные хранятся в браузере, сервер не подключён. Вход: demo@tickety.kg / demo123</div>
+<header><div class="wrap">
+  <a class="logo" href="#catalog"><i></i>tickety</a>
+  <nav id="nav"></nav>
+</div></header>
+
+<style>
+main{min-height:70vh}
+.hero{background:var(--red);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding-top:48px;padding-bottom:48px}
+.hero h1{font-size:clamp(34px,5vw,56px);font-weight:800}
+.hero p{font-size:18px;max-width:520px;opacity:.92}
+.search{display:flex;gap:8px;margin-top:24px;background:#fff;padding:6px;border-radius:16px;max-width:560px}
+.search input{border:0;color:#141214;background:#fff}
+.search button{background:#141214;color:#fff;border-color:#141214}
+.hero svg{width:100%;height:auto}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-width:420px;margin:0 auto}}
+.filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:24px 0 8px;align-items:end}
+@media(max-width:980px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:16px 0 0}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px;padding-bottom:56px}
+.tk{display:grid;grid-template-rows:auto auto;text-decoration:none;background:var(--card);border-radius:18px;overflow:hidden;transition:transform .15s;position:relative}
+.tk:hover{transform:translateY(-3px)}
+.tk-top{padding:18px 18px 16px;display:grid;gap:10px;min-height:150px;align-content:start}
+.tk-cat{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);justify-self:start}
+.tk h3{font-size:19px;font-weight:700}
+.tk-meta{font-size:14px;color:var(--mut)}
+.tk-bot{border-top:2px dashed var(--line);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.tk-bot::before,.tk-bot::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+.tk-bot::before{left:-11px}.tk-bot::after{right:-11px}
+.price{font:700 22px Unbounded,sans-serif}
+.sold{position:absolute;top:14px;right:14px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.empty{padding:56px 20px;text-align:center;color:var(--mut);grid-column:1/-1}
+</style>
+
+<style>
+.page{padding:40px 0 64px}
+.back{display:inline-block;margin-bottom:20px;font-weight:600;text-decoration:none;color:var(--mut)}
+.detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.detail{grid-template-columns:1fr}}
+.bigtk{background:var(--red);color:#fff;border-radius:24px;display:grid;grid-template-columns:minmax(0,1fr) 120px;overflow:hidden}
+.bigtk .main{padding:32px;display:grid;gap:16px}
+.bigtk h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+.bigtk dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:8px 0 0}
+.bigtk dt{font-size:13px;opacity:.8}.bigtk dd{margin:0;font-weight:700;font-size:17px}
+.stub{border-left:3px dashed rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;position:relative;background:#141214}
+.stub::before,.stub::after{content:"";position:absolute;left:-14px;width:26px;height:26px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-13px}.stub::after{bottom:-13px}
+.stub span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 20px Unbounded,sans-serif;letter-spacing:.04em}
+@media(max-width:520px){.bigtk{grid-template-columns:1fr}.stub{display:none}.bigtk dl{grid-template-columns:1fr}}
+.desc{margin-top:24px;font-size:17px;max-width:68ch;white-space:pre-wrap}
+.panel{border:2px solid var(--ink);border-radius:20px;padding:24px;display:grid;gap:14px;position:sticky;top:92px}
+.panel .price{font-size:36px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--card)}
+.tag.ok{background:var(--ok);color:#fff}
+</style>
+
+<style>
+.formcard{max-width:720px;margin:0 auto}
+.authcard{max-width:440px;margin:0 auto}
+.formcard h1,.authcard h1{font-size:clamp(28px,4vw,40px);font-weight:800;margin-bottom:24px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fgrid .full{grid-column:1/-1}
+@media(max-width:560px){.fgrid{grid-template-columns:1fr}}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;cursor:pointer}
+.drop.has{border-color:var(--ok)}
+.drop input{display:none}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:20px}
+.tabs{display:flex;gap:8px;margin:24px 0;flex-wrap:wrap}
+.list{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border-radius:16px;padding:16px 20px}
+.item h3{font-size:17px;font-weight:700}
+@media(max-width:600px){.item{grid-template-columns:1fr}}
+</style>
+
+<main id="app"></main>
+
+<style>
+footer{background:#141214;color:#f4f1ee;padding:32px 0}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:600;z-index:50;max-width:calc(100% - 32px)}
+.toast.bad{background:var(--red);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:40;padding:16px}
+.modal>div{background:var(--bg);border-radius:20px;padding:24px;max-width:420px;width:100%;display:grid;gap:16px}
+.modal h3{font-size:20px}
+.modal>div{max-height:calc(100vh - 32px);overflow:auto}
+.modal>.pay{max-width:460px}
+.card-face{background:#141214;color:#fff;border-radius:16px;padding:18px 20px;display:grid;gap:14px;font-family:Manrope,sans-serif}
+.card-face .num{font:700 20px Unbounded,sans-serif;letter-spacing:.06em;white-space:nowrap;overflow:hidden}
+.card-face .r{display:flex;justify-content:space-between;gap:12px;font-size:14px;opacity:.9}
+.card-face .brand{font-weight:800;color:var(--yel)}
+.paysum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:2px dashed var(--line);padding-bottom:12px}
+.paysum b{font:700 22px Unbounded,sans-serif;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.prev{margin-top:4px;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:var(--card)}
+.prev img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain}
+.prev p{margin:0;padding:12px 14px;font-size:14px;color:var(--mut)}
+.done{font-size:48px;line-height:1;color:var(--ok);font-weight:800}
+</style>
+<footer><div class="wrap"><span class="logo" style="font-size:18px">tickety</span><span style="opacity:.7">Перепродажа билетов между людьми</span></div></footer>
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+
+<script>
+{
+/* ================== НАСТРОЙКИ ==================
+   API_BASE — адрес бэкенда, например 'http://localhost:8080' (пусто = тот же домен).
+   DEMO — true: работать без сервера на тестовых данных; false: только реальное API;
+          null: демо включается само, если сайт открыт как файл или в предпросмотре Claude. */
+const CONFIG = { API_BASE: '', DEMO: null, CURRENCY: 'сом' };
+
+const CATEGORIES = ['Концерты','Театр','Кино','Спорт','Стендап','Фестивали','Другое'];
+const CITIES = ['Бишкек','Алматы','Ош','Астана','Ташкент','Москва'];
+let DEMO = CONFIG.DEMO ?? (location.protocol === 'file:' || /claude|anthropic/.test(location.hostname) || location.hostname === '');
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem = {};
+const store = {
+  get(k){ if (k in mem) return mem[k]; try { return mem[k] = JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ mem[k] = v; try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- сессия ---------- */
+let session = store.get('tk_session'); // {token, user}
+const setSession = s => { session = s; store.set('tk_session', s); };
+const me = () => session?.user || null;
+
+/* ---------- поля объявления (терпимо к разным названиям с бэкенда) ---------- */
+const L = x => ({
+  id: x.id ?? x._id,
+  title: x.title ?? x.name ?? 'Без названия',
+  description: x.description ?? '',
+  category: x.category ?? '',
+  city: x.city ?? '',
+  venue: x.venue ?? x.place ?? '',
+  date: x.date ?? x.eventDate ?? x.event_date ?? '',
+  price: Number(x.price ?? 0),
+  sold: x.status === 'sold' || x.sold === true || x.isSold === true,
+  sellerId: x.sellerId ?? x.seller_id ?? x.userId ?? x.user_id ?? x.seller?.id,
+  sellerName: x.sellerName ?? x.seller?.name ?? '',
+  buyerId: x.buyerId ?? x.buyer_id,
+  hasFile: x.hasFile ?? x.has_file ?? !!(x.fileName || x.file_name || x.file)
+});
+const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ' + CONFIG.CURRENCY;
+const fdate = d => { if (!d) return '—'; const t = new Date(d); return isNaN(t) ? esc(d) : t.toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}); };
+const toLocalInput = d => { if (!d) return ''; const t = new Date(d); if (isNaN(t)) return ''; const p = n => String(n).padStart(2,'0'); return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}`; };
+
+/* ================== API ================== */
+async function api(method, path, body) {
+  if (DEMO) return mock(method, path, body);
+  const headers = {};
+  if (session?.token) headers.Authorization = 'Bearer ' + session.token;
+  let payload;
+  if (body instanceof Blob) { payload = body; if (body.type) headers['Content-Type'] = body.type; }
+  else if (body !== undefined) { payload = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
+  let res;
+  try { res = await fetch(CONFIG.API_BASE + path, { method, headers, body: payload }); }
+  catch {
+    if (CONFIG.DEMO === null) { DEMO = true; $('#demoBar').hidden = false; return mock(method, path, body); }
+    throw new Error('Сервер недоступен. Проверьте подключение.');
+  }
+  if (res.status === 401 && session) { setSession(null); renderNav(); }
+  const ct = res.headers.get('Content-Type') || '';
+  if (!res.ok) {
+    let msg = 'Ошибка ' + res.status;
+    try { const j = await res.json(); if (j.error) msg = j.error; } catch {}
+    throw new Error(msg);
+  }
+  if (method === 'GET' && path.endsWith('/file')) return { blob: await res.blob(), name: (res.headers.get('Content-Disposition')||'').match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i)?.[1] };
+  if (ct.includes('json')) return res.json();
+  return null;
+}
+const unwrap = (r, keys) => { if (Array.isArray(r)) return r; for (const k of keys) if (Array.isArray(r?.[k])) return r[k]; return []; };
+
+/* ================== ДЕМО-СЕРВЕР ================== */
+function mockDb() {
+  let db = store.get('tk_demo');
+  if (db) return db;
+  const d = n => { const t = new Date(); t.setDate(t.getDate()+n); t.setHours(19,0,0,0); return t.toISOString(); };
+  db = { seq: 20, users: [{id:1,name:'Демо',email:'demo@tickety.kg',password:'demo123'},{id:2,name:'Айгерим',email:'a@tickety.kg',password:'x'}], orders: [], files: {}, listings: [
+    {id:1,title:'Imagine Dragons — Loom Tour',category:'Концерты',city:'Алматы',venue:'Almaty Arena',date:d(24),price:18500,description:'Танцпартер, вход с 18:00. Не смогу пойти — продаю по своей цене.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:true},
+    {id:2,title:'«Ревизор» — Русский драмтеатр',category:'Театр',city:'Бишкек',venue:'Русский драмтеатр им. Ч. Айтматова',date:d(6),price:900,description:'Партер, 7 ряд, место 12.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:true},
+    {id:3,title:'Премьера «Дюна: Мессия»',category:'Кино',city:'Бишкек',venue:'Кинотеатр Broadway, IMAX',date:d(3),price:450,description:'Два места рядом, продаю одно.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:false},
+    {id:4,title:'Дордой — Алай, финал кубка',category:'Спорт',city:'Бишкек',venue:'Стадион им. Омурзакова',date:d(10),price:350,description:'Центральная трибуна.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:true},
+    {id:5,title:'Стендап: большой сольный концерт',category:'Стендап',city:'Ош',venue:'Дворец культуры',date:d(15),price:1200,description:'VIP-ряд, второй ряд от сцены.',sellerId:1,sellerName:'Демо',status:'active',hasFile:true},
+    {id:6,title:'Lake Fest — Иссык-Куль',category:'Фестивали',city:'Бишкек',venue:'Чолпон-Ата',date:d(40),price:6500,description:'Билет на 3 дня, кемпинг включён.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:true},
+    {id:7,title:'Симфонический оркестр: Ханс Циммер',category:'Концерты',city:'Ташкент',venue:'Дворец Истиклол',date:d(19),price:4200,description:'Балкон, хороший обзор.',sellerId:2,sellerName:'Айгерим',status:'sold',hasFile:true},
+    {id:8,title:'Барыс — Авангард, КХЛ',category:'Спорт',city:'Астана',venue:'Барыс Арена',date:d(8),price:3000,description:'Сектор B, 14 ряд.',sellerId:2,sellerName:'Айгерим',status:'active',hasFile:true}
+  ]};
+  store.set('tk_demo', db);
+  return db;
+}
+const memFiles = {};
+const readURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+const urlToBlob = u => { const [h, b64] = u.split(','); const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: h.match(/:(.*?);/)[1]}); };
+// для тестовых объявлений рисуем картинку билета
+function drawTicket(l) {
+  return new Promise(r => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 480; const x = c.getContext('2d');
+    x.fillStyle = '#ff4b2b'; x.fillRect(0, 0, 1200, 480); x.fillStyle = '#141214'; x.fillRect(900, 0, 300, 480);
+    x.fillStyle = '#fff'; x.font = '800 30px Unbounded, sans-serif'; x.fillText('tickety', 60, 80);
+    x.font = '800 52px Unbounded, sans-serif'; let line = '', y = 170;
+    for (const w of l.title.split(' ')) { if (x.measureText(line + w).width > 780 && line) { x.fillText(line, 60, y); y += 62; line = ''; } line += w + ' '; }
+    x.fillText(line, 60, y);
+    x.font = '600 30px Manrope, sans-serif'; x.fillText(fdate(l.date), 60, 380); x.fillText([l.city, l.venue].filter(Boolean).join(' · '), 60, 425);
+    x.fillStyle = '#ffd23f'; x.font = '800 36px Unbounded, sans-serif'; x.fillText('№ ' + String(l.id).padStart(4, '0'), 950, 90);
+    x.fillStyle = '#fff'; for (let i = 0; i < 40; i++) x.fillRect(950 + i * 5, 150, (i * 7 % 3) + 1, 250);
+    c.toBlob(r, 'image/png');
+  });
+}
+async function mock(method, path, body) {
+  await new Promise(r => setTimeout(r, 180));
+  const db = mockDb(), save = () => store.set('tk_demo', db);
+  const fail = m => { throw new Error(m); };
+  const url = new URL(path, 'http://x'), p = url.pathname, q = url.searchParams;
+  const user = session?.token ? db.users.find(u => 'demo-' + u.id === session.token) : null;
+  const need = () => user || fail('Нужно войти в аккаунт');
+  const pub = u => ({id:u.id,name:u.name,email:u.email});
+  const m = p.match(/^\/api\/listings\/(\d+)(\/file|\/buy)?$/);
+  const find = () => db.listings.find(l => l.id == m[1]) || fail('Объявление не найдено');
+
+  if (method==='POST' && p==='/api/auth/register') {
+    if (!body.email || !body.password) fail('Заполните email и пароль');
+    if (body.password.length < 6) fail('Пароль должен быть не короче 6 символов');
+    if (db.users.some(u => u.email === body.email)) fail('Пользователь с таким email уже есть');
+    const u = {id: ++db.seq, name: body.name || body.email.split('@')[0], email: body.email, password: body.password};
+    db.users.push(u); save(); return {token: 'demo-' + u.id, user: pub(u)};
+  }
+  if (method==='POST' && p==='/api/auth/login') {
+    const u = db.users.find(u => u.email === body.email && u.password === body.password) || fail('Неверный email или пароль');
+    return {token: 'demo-' + u.id, user: pub(u)};
+  }
+  if (method==='POST' && p==='/api/auth/logout') return {ok:true};
+  if (method==='GET' && p==='/api/listings') {
+    const s = (q.get('q')||'').toLowerCase();
+    return db.listings.filter(l => l.status==='active'
+      && (!s || (l.title+' '+l.description+' '+l.venue).toLowerCase().includes(s))
+      && (!q.get('category') || l.category===q.get('category'))
+      && (!q.get('city') || l.city===q.get('city'))
+      && (!q.get('minPrice') || l.price >= +q.get('minPrice'))
+      && (!q.get('maxPrice') || l.price <= +q.get('maxPrice'))
+      && (!q.get('dateFrom') || l.date.slice(0,10) >= q.get('dateFrom'))
+      && (!q.get('dateTo') || l.date.slice(0,10) <= q.get('dateTo')));
+  }
+  if (method==='POST' && p==='/api/listings') {
+    need(); if (!body.title) fail('Укажите название'); if (!(body.price > 0)) fail('Укажите цену');
+    const l = {...body, id: ++db.seq, sellerId: user.id, sellerName: user.name, status:'active', hasFile:false};
+    db.listings.unshift(l); save(); return l;
+  }
+  if (m && !m[2]) {
+    if (method==='GET') return find();
+    need(); const l = find(); if (l.sellerId !== user.id) fail('Это не ваше объявление');
+    if (method==='PUT') { if (l.status==='sold') fail('Проданный билет нельзя изменить'); Object.assign(l, body); save(); return l; }
+    if (method==='DELETE') { if (l.status==='sold') fail('Проданный билет нельзя удалить'); db.listings = db.listings.filter(x => x !== l); save(); return null; }
+  }
+  if (m && m[2]==='/file') {
+    need(); const l = find();
+    if (method==='POST') { if (l.sellerId !== user.id) fail('Это не ваше объявление'); if (body.size > 5*1024*1024) fail('Файл больше 5 МБ'); const okType = /^(application\/pdf|image\/png|image\/jpe?g)$/.test(body.type); if (!okType) fail('Подходит только PDF, PNG или JPG');
+      const f = {url: await readURL(body), name: body.name}; memFiles[l.id] = f; store.set('tk_file_' + l.id, f); l.hasFile = true; save(); return {ok:true}; }
+    if (l.sellerId !== user.id && l.buyerId !== user.id) fail('Скачать файл может только продавец или покупатель');
+    if (!l.hasFile) fail('Файл ещё не загружен');
+    const f = memFiles[l.id] || store.get('tk_file_' + l.id);
+    if (f) { const blob = urlToBlob(f.url); return {blob, name: f.name || 'ticket-' + l.id + (blob.type === 'application/pdf' ? '.pdf' : blob.type === 'image/png' ? '.png' : '.jpg')}; }
+    return {blob: await drawTicket(L(l)), name: 'ticket-' + l.id + '.png'};
+  }
+  if (m && m[2]==='/buy' && method==='POST') {
+    need(); const l = find();
+    if (l.sellerId === user.id) fail('Нельзя купить свой билет');
+    if (l.status === 'sold') fail('Билет уже продан');
+    l.status = 'sold'; l.buyerId = user.id;
+    const o = {id: ++db.seq, listingId: l.id, listing: l, createdAt: new Date().toISOString()};
+    db.orders.push({...o, buyerId: user.id}); save(); return o;
+  }
+  if (method==='GET' && p==='/api/my/listings') { need(); return db.listings.filter(l => l.sellerId === user.id); }
+  if (method==='GET' && p==='/api/my/orders') { need(); return db.orders.filter(o => o.buyerId === user.id).map(o => ({...o, listing: db.listings.find(l => l.id===o.listingId) || o.listing})); }
+  fail('Неизвестный запрос');
+}
+
+/* ================== UI-помощники ================== */
+let toastT;
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); }
+function ask(title, text, okText, danger) {
+  return new Promise(res => {
+    const m = $('#modal');
+    m.innerHTML = `<div role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div class="row"><button class="${danger?'btn-red':''}" data-a="1">${esc(okText)}</button><button class="btn-ghost" data-a="0">Отмена</button></div></div>`;
+    m.hidden = false; m.querySelector('[data-a="1"]').focus();
+    m.onclick = e => { const a = e.target.dataset?.a; if (a == null && e.target !== m) return; m.hidden = true; res(a === '1'); };
+  });
+}
+const go = h => { location.hash = h; };
+function requireAuth() { if (!me()) { store.set('tk_after', location.hash); go('login'); return false; } return true; }
+async function saveBlob({blob, name}) {
+  const dl = window.claude?.use ? await window.claude.use('downloads').catch(() => null) : null;
+  if (dl) { try { await dl.save({ filename: name || 'ticket', data: blob }); } catch { toast('Скачивание отменено', true); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name || 'ticket';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const okFile = f => {
+  if (!f) return 'Выберите файл';
+  if (!/^(application\/pdf|image\/png|image\/jpe?g)$/.test(f.type) && !/\.(pdf|png|jpe?g)$/i.test(f.name)) return 'Подходит только PDF, PNG или JPG';
+  if (f.size > 5*1024*1024) return 'Файл больше 5 МБ';
+  return '';
+};
+
+function renderNav() {
+  const h = location.hash.slice(1) || 'catalog', u = me();
+  const a = (href, t) => `<a href="#${href}" class="${h.startsWith(href)?'on':''}">${t}</a>`;
+  $('#nav').innerHTML = a('catalog','Билеты') + `<a class="btn btn-red" style="padding:0 16px" href="#sell">Продать билет</a>` +
+    (u ? a('my','Мой кабинет') + `<button class="btn-ghost" id="logout" style="border-color:var(--line)">Выйти</button>`
+       : a('login','Войти'));
+  $('#logout')?.addEventListener('click', async () => {
+    try { await api('POST','/api/auth/logout'); } catch {}
+    setSession(null); toast('Вы вышли из аккаунта'); go('catalog'); renderNav();
+  });
+}
+
+const card = x => { const l = L(x); return `<a class="tk" href="#listing-${encodeURIComponent(l.id)}">
+  ${l.sold ? '<span class="sold">Продан</span>' : ''}
+  <div class="tk-top"><span class="tk-cat">${esc(l.category||'Билет')}</span><h3>${esc(l.title)}</h3>
+  <div class="tk-meta">${esc(fdate(l.date))}<br>${esc([l.city,l.venue].filter(Boolean).join(' · '))}</div></div>
+  <div class="tk-bot"><span class="price">${esc(money(l.price))}</span><span class="muted" style="font-size:14px">${l.hasFile?'Электронный':''}</span></div></a>`; };
+
+/* ================== СТРАНИЦЫ ================== */
+const filters = store.get('tk_filters') || {};
+const HERO_ART = `<svg viewBox="0 0 420 300" aria-hidden="true">
+  <g transform="rotate(-8 210 150)"><rect x="40" y="70" width="320" height="150" rx="18" fill="#141214"/><circle cx="40" cy="145" r="16" fill="#ff4b2b"/><circle cx="360" cy="145" r="16" fill="#ff4b2b"/>
+  <line x1="270" y1="82" x2="270" y2="208" stroke="#ff4b2b" stroke-width="4" stroke-dasharray="8 8"/>
+  <text x="70" y="125" fill="#fff" font-family="Unbounded" font-weight="800" font-size="30">ADMIT</text><text x="70" y="162" fill="#ffd23f" font-family="Unbounded" font-weight="800" font-size="30">ONE</text>
+  <text x="70" y="196" fill="#a8a2a6" font-family="Manrope" font-size="14">РЯД 7 · МЕСТО 12</text>
+  <text x="315" y="150" fill="#fff" font-family="Unbounded" font-weight="700" font-size="16" transform="rotate(-90 315 150)" text-anchor="middle">№ 0451</text></g>
+  <g transform="rotate(10 250 120)"><rect x="150" y="10" width="230" height="110" rx="14" fill="#ffd23f"/><circle cx="150" cy="65" r="12" fill="#ff4b2b"/><circle cx="380" cy="65" r="12" fill="#ff4b2b"/>
+  <text x="178" y="60" fill="#141214" font-family="Unbounded" font-weight="800" font-size="22">tickety</text><text x="178" y="88" fill="#141214" font-family="Manrope" font-weight="600" font-size="13">из рук в руки, без накруток</text></g>
+</svg>`;
+
+async function pageCatalog() {
+  $('#app').innerHTML = `
+  <section class="hero"><div class="wrap">
+    <div><h1>Не смог пойти? Продай билет тому, кто сможет</h1>
+    <p>Концерты, театр, кино и спорт — билеты от людей, с электронным файлом после покупки.</p>
+    <form class="search" id="sf"><input id="q" placeholder="Исполнитель, спектакль, фильм…" value="${esc(filters.q||'')}" aria-label="Поиск"><button>Найти</button></form></div>
+    ${HERO_ART}
+  </div></section>
+  <section class="wrap">
+    <div class="chips" id="chips">${['', ...CATEGORIES].map(c => `<button class="chip ${ (filters.category||'')===c ?'on':''}" data-c="${esc(c)}">${esc(c||'Все')}</button>`).join('')}</div>
+    <form class="filters" id="ff">
+      <div><label for="city">Город</label><select id="city"><option value="">Все города</option>${CITIES.map(c=>`<option ${filters.city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label for="minPrice">Цена от</label><input id="minPrice" type="number" min="0" inputmode="numeric" value="${esc(filters.minPrice||'')}"></div>
+      <div><label for="maxPrice">Цена до</label><input id="maxPrice" type="number" min="0" inputmode="numeric" value="${esc(filters.maxPrice||'')}"></div>
+      <div><label for="dateFrom">Дата с</label><input id="dateFrom" type="date" value="${esc(filters.dateFrom||'')}"></div>
+      <div><label for="dateTo">Дата по</label><input id="dateTo" type="date" value="${esc(filters.dateTo||'')}"></div>
+      <div class="row"><button style="flex:1">Применить</button><button type="button" class="btn-ghost" id="reset" title="Сбросить фильтры">✕</button></div>
+    </form>
+    <div class="bar"><h2 style="font-size:24px">Билеты в продаже</h2><span class="muted" id="count"></span></div>
+    <div class="grid" id="grid"><div class="empty">Загружаем билеты…</div></div>
+  </section>`;
+  const load = async () => {
+    store.set('tk_filters', filters);
+    const qs = new URLSearchParams(Object.entries(filters).filter(([,v]) => v !== '' && v != null)).toString();
+    try {
+      const list = unwrap(await api('GET','/api/listings' + (qs ? '?' + qs : '')), ['items','listings','data']);
+      if (!$('#grid')) return;
+      $('#count').textContent = list.length ? list.length + ' шт.' : '';
+      $('#grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Ничего не нашлось. Попробуйте изменить фильтры.</div>';
+    } catch (e) { if ($('#grid')) $('#grid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+  const read = () => ['city','minPrice','maxPrice','dateFrom','dateTo'].forEach(k => filters[k] = $('#'+k).value);
+  $('#sf').onsubmit = e => { e.preventDefault(); filters.q = $('#q').value.trim(); read(); load(); };
+  $('#ff').onsubmit = e => { e.preventDefault(); filters.q = $('#q').value.trim(); read(); load(); };
+  $('#chips').onclick = e => { const c = e.target.dataset?.c; if (c == null) return; filters.category = c; document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.c === c)); load(); };
+  $('#reset').onclick = () => { for (const k in filters) delete filters[k]; pageCatalog(); };
+  load();
+}
+
+async function pageListing(id) {
+  $('#app').innerHTML = `<div class="wrap page"><a class="back" href="#catalog">← Все билеты</a><div id="d" class="muted">Загрузка…</div></div>`;
+  let l;
+  try { l = L(await api('GET','/api/listings/' + encodeURIComponent(id))); }
+  catch (e) { if ($('#d')) $('#d').textContent = e.message; return; }
+  if (!$('#d')) return;
+  const u = me(), mine = u && u.id == l.sellerId, bought = u && l.buyerId != null && u.id == l.buyerId;
+  let actions;
+  if (mine) actions = `<span class="tag">Это ваше объявление</span>
+    ${l.sold ? '<p class="note">Билет продан.</p>' : `<div class="row"><a class="btn" href="#edit-${encodeURIComponent(l.id)}">Изменить</a><button class="btn-ghost" id="del">Удалить</button></div>`}
+    <div class="drop ${l.hasFile?'has':''}" id="drop"><input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+      <b>${l.hasFile ? 'Файл билета загружен' : 'Загрузите файл билета'}</b><div class="note">${l.hasFile?'Нажмите, чтобы заменить. ':''}PDF, PNG или JPG до 5 МБ</div></div>
+    ${l.hasFile ? '<button class="btn-ghost" id="dl">Скачать файл билета</button><div id="prev"></div>' : ''}`;
+  else if (bought) actions = `<span class="tag ok">Вы купили этот билет</span><button class="btn-red" id="dl">Скачать билет</button><div id="prev"></div>`;
+  else if (l.sold) actions = `<span class="tag">Билет уже продан</span>`;
+  else actions = `<button class="btn-red" id="buy" style="min-height:52px;font-size:18px">Купить билет</button>
+    <p class="note">${u ? 'После покупки файл билета появится в разделе «Мои заказы».' : 'Чтобы купить, нужно войти в аккаунт.'}</p>`;
+  $('#d').outerHTML = `<div class="detail">
+    <div><div class="bigtk"><div class="main"><span class="tk-cat" style="color:var(--ink)">${esc(l.category||'Билет')}</span><h1>${esc(l.title)}</h1>
+      <dl><div><dt>Когда</dt><dd>${esc(fdate(l.date))}</dd></div><div><dt>Город</dt><dd>${esc(l.city||'—')}</dd></div>
+      <div><dt>Площадка</dt><dd>${esc(l.venue||'—')}</dd></div><div><dt>Продавец</dt><dd>${esc(l.sellerName||'—')}</dd></div></dl></div>
+      <div class="stub"><span>№ ${esc(String(l.id).padStart(4,'0'))}</span></div></div>
+      ${l.description ? `<p class="desc">${esc(l.description)}</p>` : ''}</div>
+    <aside class="panel"><span class="note">Цена</span><span class="price">${esc(money(l.price))}</span>${actions}</aside></div>`;
+
+  $('#buy')?.addEventListener('click', async () => {
+    if (!requireAuth()) return;
+    if (await payDialog(l)) pageListing(id);
+  });
+  if ($('#prev')) showPreview(l.id, $('#prev'));
+  $('#del')?.addEventListener('click', async () => {
+    if (!await ask('Удалить объявление?', 'Объявление исчезнет из каталога. Это нельзя отменить.', 'Удалить', true)) return;
+    try { await api('DELETE', '/api/listings/' + encodeURIComponent(l.id)); toast('Объявление удалено'); go('my'); }
+    catch (e) { toast(e.message, true); }
+  });
+  $('#dl')?.addEventListener('click', () => download(l.id));
+  if ($('#drop')) {
+    $('#drop').onclick = () => $('#file').click();
+    $('#file').onchange = async e => {
+      const f = e.target.files[0], bad = okFile(f); if (bad) return toast(bad, true);
+      try { await api('POST', `/api/listings/${encodeURIComponent(l.id)}/file`, f); delete fileCache[l.id]; toast('Файл загружен'); pageListing(id); }
+      catch (err) { toast(err.message, true); }
+    };
+  }
+}
+/* ---------- файл билета: предпросмотр ---------- */
+const fileCache = {};
+async function getFile(id) { return fileCache[id] ||= await api('GET', `/api/listings/${encodeURIComponent(id)}/file`); }
+async function showPreview(id, box) {
+  try {
+    const f = await getFile(id);
+    if (/^image\//.test(f.blob.type)) {
+      const img = new Image(); img.alt = 'Файл билета'; img.src = URL.createObjectURL(f.blob);
+      box.className = 'prev'; box.replaceChildren(img);
+    } else { box.className = 'prev'; box.innerHTML = '<p>Файл билета: PDF. Нажмите «Скачать», чтобы открыть.</p>'; }
+  } catch { box.replaceChildren(); }
+}
+
+/* ---------- оплата картой ----------
+   Учебная форма: данные карты проверяются только в браузере и НЕ отправляются на сервер.
+   Для настоящих платежей подключите платёжный шлюз (например, его виджет) вместо этой формы. */
+const digits = v => v.replace(/\D/g, '');
+const luhn = n => { let s = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; } return s % 10 === 0; };
+const brand = n => /^4/.test(n) ? 'VISA' : /^(5[1-5]|2[2-7])/.test(n) ? 'Mastercard' : /^220[0-4]/.test(n) ? 'МИР' : /^9417/.test(n) ? 'Элкарт' : /^3[47]/.test(n) ? 'AmEx' : '';
+function payDialog(l) {
+  return new Promise(done => {
+    const m = $('#modal'); let busy = false, paid = false;
+    const close = () => { if (busy) return; m.hidden = true; m.innerHTML = ''; done(paid); };
+    m.onclick = e => { if (e.target === m) close(); };
+    m.innerHTML = `<div class="pay" role="dialog" aria-modal="true" aria-labelledby="pt">
+      <h3 id="pt">Оплата билета</h3>
+      <div class="paysum"><span>${esc(l.title)}</span><b>${esc(money(l.price))}</b></div>
+      <div class="card-face" aria-hidden="true"><div class="r"><span>tickety pay</span><span class="brand" id="cv-brand"></span></div>
+        <div class="num" id="cv-num">•••• •••• •••• ••••</div>
+        <div class="r"><span id="cv-name">ИМЯ ВЛАДЕЛЬЦА</span><span id="cv-exp">ММ/ГГ</span></div></div>
+      <form id="pf" novalidate style="display:grid;gap:12px">
+        <div><label for="c-num">Номер карты</label><input id="c-num" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></div>
+        <div><label for="c-name">Имя на карте</label><input id="c-name" autocomplete="cc-name" placeholder="IVAN IVANOV" maxlength="40"></div>
+        <div class="two"><div><label for="c-exp">Срок действия</label><input id="c-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="ММ/ГГ" maxlength="5"></div>
+          <div><label for="c-cvv">CVV</label><input id="c-cvv" type="password" inputmode="numeric" autocomplete="cc-csc" placeholder="•••" maxlength="4"></div></div>
+        <div><label for="c-mail">Email для чека</label><input id="c-mail" type="email" autocomplete="email" value="${esc(me()?.email || '')}"></div>
+        <div class="err" id="perr" role="alert"></div>
+        <button class="btn-red" id="pbtn" style="min-height:52px;font-size:18px">Оплатить ${esc(money(l.price))}</button>
+        <button type="button" class="btn-ghost" id="pcancel">Отмена</button>
+        <p class="note" style="margin:0">Тестовая оплата: данные карты проверяются в браузере и никуда не отправляются. Для проверки подойдёт карта 4242 4242 4242 4242.</p>
+      </form></div>`;
+    m.hidden = false;
+    const num = $('#c-num'), exp = $('#c-exp'), cvv = $('#c-cvv'), nm = $('#c-name');
+    num.focus();
+    num.oninput = () => { const d = digits(num.value).slice(0, 19); num.value = d.replace(/(.{4})/g, '$1 ').trim();
+      $('#cv-num').textContent = (d + '•'.repeat(Math.max(0, 16 - d.length))).replace(/(.{4})/g, '$1 ').trim(); $('#cv-brand').textContent = brand(d); };
+    exp.oninput = () => { let d = digits(exp.value).slice(0, 4); if (d.length >= 3) d = d.slice(0, 2) + '/' + d.slice(2); exp.value = d; $('#cv-exp').textContent = d || 'ММ/ГГ'; };
+    cvv.oninput = () => { cvv.value = digits(cvv.value).slice(0, 4); };
+    nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z\s\-]/g, ''); $('#cv-name').textContent = nm.value || 'ИМЯ ВЛАДЕЛЬЦА'; };
+    $('#pcancel').onclick = close;
+    $('#pf').onsubmit = async e => {
+      e.preventDefault();
+      const n = digits(num.value), [mm, yy] = exp.value.split('/').map(Number), now = new Date();
+      const expired = !mm || mm > 12 || yy === undefined || isNaN(yy) || (2000 + yy) * 12 + mm < now.getFullYear() * 12 + now.getMonth() + 1;
+      const error = n.length < 13 || !luhn(n) ? 'Неверный номер карты'
+        : nm.value.trim().length < 3 ? 'Введите имя владельца латиницей, как на карте'
+        : expired ? 'Неверный или истёкший срок действия'
+        : cvv.value.length < 3 ? 'Введите CVV — 3 цифры на обороте карты'
+        : !/^\S+@\S+\.\S+$/.test($('#c-mail').value.trim()) ? 'Введите email для чека' : '';
+      if (error) { $('#perr').textContent = error; return; }
+      busy = true; $('#perr').textContent = ''; $('#pbtn').disabled = $('#pcancel').disabled = true; $('#pbtn').textContent = 'Проводим оплату…';
+      await new Promise(r => setTimeout(r, 1200));
+      try { await api('POST', `/api/listings/${encodeURIComponent(l.id)}/buy`); }
+      catch (ex) { busy = false; $('#perr').textContent = ex.message; $('#pbtn').disabled = $('#pcancel').disabled = false; $('#pbtn').textContent = `Оплатить ${money(l.price)}`; return; }
+      busy = false; paid = true;
+      const last4 = n.slice(-4);
+      m.innerHTML = `<div class="pay" role="dialog" aria-modal="true"><div class="done">✓</div><h3>Оплата прошла</h3>
+        <p class="muted" style="margin:0">${esc(money(l.price))} списано с карты •••• ${esc(last4)}. Билет ваш — скачайте его ниже или в «Моих заказах».</p>
+        <div id="pprev"></div>
+        <button class="btn-red" id="pdl">Скачать билет</button><button class="btn-ghost" id="pok">Готово</button></div>`;
+      showPreview(l.id, $('#pprev'));
+      $('#pdl').onclick = () => download(l.id);
+      $('#pok').onclick = close;
+    };
+  });
+}
+
+async function download(id) {
+  try { await saveBlob(await getFile(id)); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function pageForm(id) {
+  if (!requireAuth()) return;
+  let l = {};
+  if (id) { try { l = L(await api('GET','/api/listings/' + encodeURIComponent(id))); } catch (e) { toast(e.message, true); return go('my'); } }
+  $('#app').innerHTML = `<div class="wrap page"><div class="formcard">
+    <a class="back" href="${id ? '#listing-' + encodeURIComponent(id) : '#catalog'}">← Назад</a>
+    <h1>${id ? 'Изменить объявление' : 'Продать билет'}</h1>
+    <form id="lf" class="fgrid" novalidate>
+      <div class="full"><label for="f-title">Название события</label><input id="f-title" required maxlength="120" value="${esc(l.title||'')}" placeholder="Например, концерт Imagine Dragons"></div>
+      <div><label for="f-category">Категория</label><select id="f-category">${CATEGORIES.map(c=>`<option ${l.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label for="f-city">Город</label><select id="f-city">${CITIES.map(c=>`<option ${l.city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label for="f-venue">Площадка</label><input id="f-venue" value="${esc(l.venue||'')}" placeholder="Зал, стадион, кинотеатр"></div>
+      <div><label for="f-date">Дата и время</label><input id="f-date" type="datetime-local" required value="${esc(toLocalInput(l.date))}"></div>
+      <div><label for="f-price">Цена, ${esc(CONFIG.CURRENCY)}</label><input id="f-price" type="number" min="1" inputmode="numeric" required value="${esc(l.price||'')}"></div>
+      <div class="full"><label for="f-description">Описание</label><textarea id="f-description" rows="4" placeholder="Ряд, место, сектор, условия передачи">${esc(l.description||'')}</textarea></div>
+      ${id ? '' : `<div class="full"><label>Файл билета</label><div class="drop" id="drop"><input type="file" id="f-file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"><b id="fname">Выберите файл</b><div class="note">PDF, PNG или JPG до 5 МБ. Можно загрузить позже.</div></div></div>`}
+      <div class="full err" id="err"></div>
+      <div class="full row"><button class="btn-red" id="save">${id ? 'Сохранить' : 'Опубликовать'}</button></div>
+    </form></div></div>`;
+  let file = null;
+  if ($('#drop')) {
+    $('#drop').onclick = e => { if (e.target.id !== 'f-file') $('#f-file').click(); };
+    $('#f-file').onchange = e => { const f = e.target.files[0], bad = okFile(f); if (bad) { file = null; $('#err').textContent = bad; return; } file = f; $('#err').textContent = ''; $('#fname').textContent = f.name; $('#drop').classList.add('has'); };
+  }
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    const v = k => $('#f-' + k).value.trim();
+    const data = { title: v('title'), category: v('category'), city: v('city'), venue: v('venue'), description: v('description'), price: Number(v('price')),
+      date: v('date') ? new Date(v('date')).toISOString() : '' };
+    const err = !data.title ? 'Укажите название события' : !data.date ? 'Укажите дату и время' : !(data.price > 0) ? 'Укажите цену больше нуля' : '';
+    if (err) { $('#err').textContent = err; return; }
+    $('#save').disabled = true; $('#err').textContent = '';
+    try {
+      const res = L(await api(id ? 'PUT' : 'POST', id ? '/api/listings/' + encodeURIComponent(id) : '/api/listings', data) || {id});
+      const newId = res.id ?? id;
+      if (file) { try { await api('POST', `/api/listings/${encodeURIComponent(newId)}/file`, file); } catch (fe) { toast('Объявление создано, но файл не загрузился: ' + fe.message, true); return go('listing-' + newId); } }
+      toast(id ? 'Изменения сохранены' : 'Объявление опубликовано'); go('listing-' + newId);
+    } catch (ex) { $('#err').textContent = ex.message; $('#save').disabled = false; }
+  };
+}
+
+async function pageMy(tab) {
+  if (!requireAuth()) return;
+  tab = tab === 'orders' ? 'orders' : 'listings';
+  $('#app').innerHTML = `<div class="wrap page"><h1 style="font-size:clamp(28px,4vw,40px)">Привет, ${esc(me().name || me().email || '')}</h1>
+    <div class="tabs"><a class="chip ${tab==='listings'?'on':''}" href="#my" style="display:inline-flex;align-items:center;text-decoration:none">Мои объявления</a><a class="chip ${tab==='orders'?'on':''}" href="#my-orders" style="display:inline-flex;align-items:center;text-decoration:none">Мои заказы</a></div>
+    <div class="list" id="list"><p class="muted">Загрузка…</p></div></div>`;
+  try {
+    if (tab === 'listings') {
+      const list = unwrap(await api('GET','/api/my/listings'), ['items','listings','data']).map(L);
+      if (!$('#list')) return;
+      $('#list').innerHTML = list.length ? list.map(l => `<div class="item"><div><h3>${esc(l.title)}</h3><div class="muted" style="font-size:14px">${esc(fdate(l.date))} · ${esc(l.city)} · <b style="color:var(--ink)">${esc(money(l.price))}</b></div>
+        <div class="row" style="margin-top:8px">${l.sold?'<span class="tag ok">Продан</span>':'<span class="tag">В продаже</span>'}${l.hasFile?'':'<span class="tag" style="background:var(--yel);color:#141214">Нет файла</span>'}</div></div>
+        <div class="row"><a class="btn btn-ghost" href="#listing-${encodeURIComponent(l.id)}">Открыть</a>${l.sold?'':`<a class="btn" href="#edit-${encodeURIComponent(l.id)}">Изменить</a>`}</div></div>`).join('')
+        : `<div class="empty">У вас пока нет объявлений.<br><br><a class="btn btn-red" href="#sell">Продать билет</a></div>`;
+    } else {
+      const list = unwrap(await api('GET','/api/my/orders'), ['items','orders','data']);
+      if (!$('#list')) return;
+      $('#list').innerHTML = list.length ? list.map(o => { const l = L(o.listing || o); const lid = o.listingId ?? o.listing_id ?? l.id;
+        return `<div class="item"><div><h3>${esc(l.title)}</h3><div class="muted" style="font-size:14px">${esc(fdate(l.date))} · ${esc(l.city)} · ${esc(money(l.price))}</div>
+        ${o.createdAt||o.created_at ? `<div class="note">Куплен ${esc(fdate(o.createdAt||o.created_at))}</div>` : ''}</div>
+        <div class="row"><button class="btn-red" data-dl="${esc(lid)}">Скачать билет</button><a class="btn btn-ghost" href="#listing-${encodeURIComponent(lid)}">Открыть</a></div></div>`; }).join('')
+        : `<div class="empty">Вы ещё ничего не купили.<br><br><a class="btn" href="#catalog">Смотреть билеты</a></div>`;
+      $('#list').onclick = e => { const id = e.target.dataset?.dl; if (id) download(id); };
+    }
+  } catch (e) { if ($('#list')) $('#list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+function pageAuth(mode) {
+  if (me()) return go('my');
+  const reg = mode === 'register';
+  $('#app').innerHTML = `<div class="wrap page"><div class="authcard">
+    <h1>${reg ? 'Регистрация' : 'Вход'}</h1>
+    <form id="af" style="display:grid;gap:16px" novalidate>
+      ${reg ? '<div><label for="a-name">Имя</label><input id="a-name" autocomplete="name"></div>' : ''}
+      <div><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" required></div>
+      <div><label for="a-password">Пароль</label><input id="a-password" type="password" autocomplete="${reg?'new-password':'current-password'}" required></div>
+      <div class="err" id="err"></div>
+      <button class="btn-red" id="go">${reg ? 'Создать аккаунт' : 'Войти'}</button>
+      <p class="muted" style="margin:0;text-align:center">${reg ? 'Уже есть аккаунт? <a href="#login">Войти</a>' : 'Нет аккаунта? <a href="#register">Зарегистрироваться</a>'}</p>
+    </form></div></div>`;
+  $('#af').onsubmit = async e => {
+    e.preventDefault();
+    const body = { email: $('#a-email').value.trim(), password: $('#a-password').value };
+    if (reg) body.name = $('#a-name').value.trim();
+    if (!body.email || !body.password) { $('#err').textContent = 'Заполните email и пароль'; return; }
+    $('#go').disabled = true; $('#err').textContent = '';
+    try {
+      let r = await api('POST', reg ? '/api/auth/register' : '/api/auth/login', body);
+      let token = r?.token ?? r?.accessToken ?? r?.access_token;
+      if (!token && reg) { r = await api('POST','/api/auth/login', {email: body.email, password: body.password}); token = r?.token ?? r?.accessToken ?? r?.access_token; }
+      if (!token) throw new Error('Сервер не вернул токен');
+      setSession({ token, user: r.user || { id: r.id ?? r.userId, name: r.name || body.name, email: body.email } });
+      toast(reg ? 'Аккаунт создан' : 'Вы вошли'); renderNav();
+      const after = store.get('tk_after'); store.set('tk_after', null); go(after ? after.slice(1) : 'catalog');
+    } catch (ex) { $('#err').textContent = ex.message; $('#go').disabled = false; }
+  };
+}
+
+/* ================== РОУТЕР (#catalog, #listing-5, #sell, #edit-5, #my, #my-orders, #login, #register) ================== */
+function route() {
+  const h = location.hash.slice(1) || 'catalog';
+  renderNav(); window.scrollTo(0, 0);
+  let m;
+  if ((m = h.match(/^listing-(.+)$/))) return pageListing(decodeURIComponent(m[1]));
+  if ((m = h.match(/^edit-(.+)$/))) return pageForm(decodeURIComponent(m[1]));
+  if (h === 'sell') return pageForm();
+  if (h === 'my') return pageMy('listings');
+  if (h === 'my-orders') return pageMy('orders');
+  if (h === 'login' || h === 'register') return pageAuth(h);
+  return pageCatalog();
+}
+$('#demoBar').hidden = !DEMO;
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
